@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Posto de Saúde</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Configuração do Tailwind para Modo Escuro -->
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+        }
+    </script>
+    <!-- Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <link rel="icon" href="shield-plus.svg_edited.svg">   
+    <style>
+        .fade-in {
+            animation: fadeIn 0.4s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        .specialty-card.selected {
+            border-color: #2563eb;
+            background-color: #eff6ff;
+            box-shadow: 0 4px 6px -1px rgba(37, 99, 235, 0.1), 0 2px 4px -1px rgba(37, 99, 235, 0.06);
+        }
+        .doctor-card.selected {
+            border-color: #2563eb;
+            background-color: #eff6ff;
+            box-shadow: 0 4px 6px -1px rgba(37, 99, 235, 0.1), 0 2px 4px -1px rgba(37, 99, 235, 0.06);
+        }
+        /* Ajustes do modo escuro para os cards selecionados */
+        html.dark .specialty-card.selected,
+        html.dark .doctor-card.selected {
+            border-color: #3b82f6;
+            background-color: rgba(59, 130, 246, 0.15);
+        }
+        /* Garantir que inputs de data/hora mantenham visual adequado no modo escuro */
+        html.dark input[type="date"]::-webkit-calendar-picker-indicator {
+            filter: invert(1);
+        }
+    </style>
+    <!-- Inicialização do Tema para evitar "piscada" na tela -->
+    <script>
+        if (localStorage.getItem('theme') === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            document.documentElement.classList.add('dark');
+        } else {
+            document.documentElement.classList.remove('dark');
+        }
+    </script>
+</head>
+<body class="min-h-screen bg-slate-50 dark:bg-slate-900 font-sans text-slate-800 dark:text-slate-200 flex flex-col transition-colors duration-300">
+
+    <!-- Cabeçalho -->
+    <header class="bg-white dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 sticky top-0 z-50 shadow-sm transition-colors duration-300">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-20">
+                <!-- Logo -->
+                <div class="flex items-center cursor-pointer" onclick="navigateTo('page-home')">
+                    <div class="bg-blue-600 p-2 rounded-lg mr-3">
+                        <i class="ph ph-shield-plus text-2xl text-white"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-xl font-bold text-slate-900 dark:text-white leading-tight">Posto de Saúde</h1>
+                        <p class="text-sm text-blue-600 dark:text-blue-400 font-medium">Central Municipal</p>
+                    </div>
+                </div>
+
+                <!-- Navegação Desktop -->
+                <nav class="hidden md:flex items-center gap-3">
+                    <button onclick="toggleTheme()" class="text-slate-600 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 p-2 rounded-full transition-colors" title="Alternar Modo Escuro">
+                        <i class="ph ph-moon text-2xl theme-icon"></i>
+                    </button>
+                    <button onclick="navigateTo('page-historico')" class="text-slate-600 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 p-2 rounded-full transition-colors" title="Histórico">
+                        <i class="ph ph-clock-counter-clockwise text-2xl"></i>
+                    </button>
+                    <button onclick="navigateTo('page-admin')" class="text-slate-600 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 p-2 rounded-full transition-colors" title="Painel Administrativo">
+                        <i class="ph ph-shield text-2xl"></i>
+                    </button>
+                </nav>
+
+                <!-- Botões Mobile -->
+                <div class="md:hidden flex items-center gap-2">
+                    <button onclick="toggleTheme()" class="text-slate-600 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 focus:outline-none p-2" aria-label="Alternar Tema">
+                        <i class="ph ph-moon text-2xl theme-icon"></i>
+                    </button>
+                    <button id="mobile-menu-btn" class="text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white focus:outline-none p-2" aria-label="Abrir menu">
+                        <i class="ph ph-list text-2xl" id="menu-icon"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Menu Mobile Dropdown -->
+        <div id="mobile-menu" class="hidden md:hidden bg-white dark:bg-slate-800 border-t border-slate-100 dark:border-slate-700 px-4 pt-2 pb-4 shadow-lg transition-colors duration-300">
+            <div class="flex flex-col space-y-2">
+                <button onclick="navigateTo('page-historico'); document.getElementById('mobile-menu').classList.add('hidden');" class="flex items-center gap-2 text-slate-700 dark:text-slate-300 py-2 px-3 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700/50">
+                    <i class="ph ph-clock-counter-clockwise text-xl"></i> Meu Histórico
+                </button>
+                <button onclick="navigateTo('page-admin'); document.getElementById('mobile-menu').classList.add('hidden');" class="flex items-center gap-2 text-slate-700 dark:text-slate-300 py-2 px-3 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700/50">
+                    <i class="ph ph-shield text-xl"></i> Painel Administrativo
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Conteúdo Principal -->
+    <main class="flex-grow">
+        
+        <!-- === PÁGINA INICIAL === -->
+        <div id="page-home" class="fade-in block">
+            <section class="bg-gradient-to-br from-blue-50 to-white dark:from-slate-800 dark:to-slate-900 py-16 sm:py-24 border-b border-slate-200 dark:border-slate-800 transition-colors duration-300">
+                <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-center">
+                    <div class="md:w-1/2 md:pr-12 text-center md:text-left">
+                        <h2 class="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-slate-900 dark:text-white tracking-tight mb-4 transition-colors">
+                            Saúde pública de qualidade, <span class="text-blue-600 dark:text-blue-400">perto de você.</span>
+                        </h2>
+                        <p class="text-lg text-slate-600 dark:text-slate-400 mb-8 max-w-lg mx-auto md:mx-0 transition-colors">
+                            Agende sua consulta de forma rápida e prática pelo nosso portal. Evite filas e garanta seu atendimento no horário marcado.
+                        </p>
+                        <div class="flex flex-col sm:flex-row gap-4 justify-center md:justify-start">
+                            <button onclick="iniciarAgendamento()" class="bg-blue-600 hover:bg-blue-700 text-white px-8 py-3.5 rounded-lg font-semibold text-lg transition-colors shadow-md flex items-center justify-center w-full max-w-md mx-auto md:mx-0">
+                                <i class="ph ph-calendar text-xl mr-2"></i> Fazer Agendamento
+                            </button>
+                        </div>
+                    </div>
+                    <div class="md:w-1/2 mt-12 md:mt-0 relative">
+                        <div class="absolute inset-0 bg-blue-100 dark:bg-blue-900/30 rounded-full blur-3xl opacity-50"></div>
+                        <img src="https://cdn.dev.portal.estacio.br/tmp5ufswiv3_4ffd7b6fa5.jpeg" class="relative rounded-2xl shadow-2xl object-cover h-[260px] sm:h-[400px] w-full border-4 border-white dark:border-slate-800 transition-colors" alt="Médico atendendo paciente" />
+                    </div>
+                </div>
+            </section>
+
+            <section id="especialidades-section" class="py-16 sm:py-24 bg-white dark:bg-slate-900 transition-colors duration-300">
+                <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+                    <div class="text-center mb-16">
+                        <span class="text-sm font-bold tracking-wider text-blue-600 dark:text-blue-400 uppercase bg-blue-50 dark:bg-blue-900/30 px-4 py-1.5 rounded-full inline-block mb-3 transition-colors">Nossos Serviços</span>
+                        <h2 class="text-3xl font-extrabold text-slate-900 dark:text-white sm:text-4xl tracking-tight transition-colors">Especialidades Médicas</h2>
+                        <p class="mt-4 max-w-2xl text-lg text-slate-500 dark:text-slate-400 mx-auto transition-colors">Contamos com uma equipe qualificada em diversas áreas para atender você e sua família com excelência.</p>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8"></div>
+                </div>
+            </section>
+        </div>
+
+        <!-- === PÁGINA DE AGENDAMENTO (WIZARD) === -->
+        <div id="page-agendar" class="hidden max-w-5xl mx-auto px-4 py-10 sm:py-12 fade-in">
+            <div class="mb-8">
+                <h2 class="text-3xl font-extrabold text-slate-900 dark:text-white mb-2 transition-colors">Novo Agendamento</h2>
+                <p class="text-slate-600 dark:text-slate-400 transition-colors">Siga os passos abaixo para marcar sua consulta.</p>
+            </div>
+            <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-lg border border-slate-200 dark:border-slate-700 overflow-hidden transition-colors duration-300">
+                <!-- Stepper -->
+                <div class="bg-slate-50 dark:bg-slate-800/50 border-b border-slate-200 dark:border-slate-700 px-6 py-4 transition-colors duration-300">
+                    <div class="flex items-center justify-between relative">
+                        <div class="absolute left-0 top-1/2 transform -translate-y-1/2 w-full h-1 bg-slate-200 dark:bg-slate-700 z-0 hidden sm:block transition-colors"></div>
+                        <div class="relative z-10 flex flex-col items-center step-indicator" id="ind-step-1">
+                            <div class="w-10 h-10 rounded-full flex items-center justify-center font-bold border-2 transition-colors duration-300 bg-blue-600 text-white border-blue-600 step-circle">1</div>
+                            <span class="text-xs sm:text-sm mt-2 font-medium text-blue-600 dark:text-blue-400 step-text">Seus Dados</span>
+                        </div>
+                        <div class="relative z-10 flex flex-col items-center step-indicator opacity-50" id="ind-step-2">
+                            <div class="w-10 h-10 rounded-full flex items-center justify-center font-bold border-2 transition-colors duration-300 bg-white dark:bg-slate-800 text-slate-400 border-slate-300 dark:border-slate-600 step-circle">2</div>
+                            <span class="text-xs sm:text-sm mt-2 font-medium text-slate-500 dark:text-slate-400 step-text">Especialidade</span>
+                        </div>
+                        <div class="relative z-10 flex flex-col items-center step-indicator opacity-50" id="ind-step-3">
+                            <div class="w-10 h-10 rounded-full flex items-center justify-center font-bold border-2 transition-colors duration-300 bg-white dark:bg-slate-800 text-slate-400 border-slate-300 dark:border-slate-600 step-circle">3</div>
+                            <span class="text-xs sm:text-sm mt-2 font-medium text-slate-500 dark:text-slate-400 step-text">Data e Hora</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="p-6 sm:p-10">
+                    <form id="form-agendamento" onsubmit="return false;">
+                        <!-- ETAPA 1: DADOS DO PACIENTE -->
+                        <div id="step-1" class="step-content fade-in block">
+                            <h3 class="text-xl font-bold text-slate-800 dark:text-white mb-6 flex items-center transition-colors"><i class="ph ph-user-circle text-2xl mr-2 text-blue-600 dark:text-blue-400"></i> Informações Pessoais</h3>
+                            <div class="grid grid-cols-1 gap-6">
+                                <div>
+                                    <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1 transition-colors">Nome Completo</label>
+                                    <input type="text" id="nome" required placeholder="Ex: João da Silva" class="w-full rounded-lg border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-white p-3.5 border focus:ring-blue-500 focus:border-blue-500 transition-colors">
+                                </div>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                                    <div>
+                                        <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1 transition-colors">Número do Cartão SUS</label>
+                                        <input type="text" id="cartaoSus" required placeholder="000 0000 0000 0000" class="w-full rounded-lg border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-white p-3.5 border focus:ring-blue-500 focus:border-blue-500 transition-colors">
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1 transition-colors">CPF</label>
+                                        <input type="text" id="cpf" required placeholder="000.000.000-00" class="w-full rounded-lg border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-white p-3.5 border focus:ring-blue-500 focus:border-blue-500 transition-colors">
+                                    </div>
+                                </div>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                                    <div>
+                                        <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1 transition-colors">Data de Nascimento</label>
+                                        <input type="date" id="dataNascimento" required class="w-full rounded-lg border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-white p-3.5 border focus:ring-blue-500 focus:border-blue-500 transition-colors">
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1 transition-colors">Número de Contato (Celular)</label>
+                                        <input type="tel" id="telefone" required placeholder="(00) 00000-0000" class="w-full rounded-lg border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-white p-3.5 border focus:ring-blue-500 focus:border-blue-500 transition-colors">
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="mt-8 flex justify-end border-t border-slate-100 dark:border-slate-700 pt-6 transition-colors">
+                                <button type="button" onclick="avancarPasso(1)" class="bg-blue-600 hover:bg-blue-700 text-white px-8 py-3 rounded-lg font-semibold transition-colors flex items-center">Avançar <i class="ph ph-arrow-right ml-2"></i></button>
+                            </div>
+                        </div>
+                        <!-- ETAPA 2 -->
+                        <div id="step-2" class="step-content hidden fade-in">
+                            <h3 class="text-xl font-bold text-slate-800 dark:text-white mb-2 flex items-center transition-colors"><i class="ph ph-stethoscope text-2xl mr-2 text-blue-600 dark:text-blue-400"></i> Escolha a Especialidade</h3>
+                            <p class="text-slate-500 dark:text-slate-400 text-sm mb-6 transition-colors">Selecione a área médica desejada para visualizar os profissionais disponíveis.</p>
+                            <div id="grid-especialidades" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mb-8"></div>
+                            <div id="secao-medicos" class="hidden animate-fade-in border-t border-slate-200 dark:border-slate-700 pt-6 mt-6 transition-colors">
+                                <h4 class="text-lg font-bold text-slate-800 dark:text-white mb-4 flex items-center transition-colors"><i class="ph ph-users text-xl mr-2 text-blue-600 dark:text-blue-400"></i> Profissionais Disponíveis</h4>
+                                <div id="grid-medicos" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+                            </div>
+                            <p id="erro-step-2" class="text-red-500 dark:text-red-400 text-sm hidden mt-4 font-medium"><i class="ph ph-warning-circle mr-1"></i> Selecione uma especialidade e um médico para continuar.</p>
+                            <div class="mt-8 flex justify-between border-t border-slate-100 dark:border-slate-700 pt-6 transition-colors">
+                                <button type="button" onclick="voltarPasso(2)" class="text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white px-6 py-3 rounded-lg font-medium border border-slate-300 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-700 flex items-center transition-colors"><i class="ph ph-arrow-left mr-2"></i> Voltar</button>
+                                <button type="button" onclick="avancarPasso(2)" class="bg-blue-600 hover:bg-blue-700 text-white px-8 py-3 rounded-lg font-semibold flex items-center transition-colors">Avançar <i class="ph ph-arrow-right ml-2"></i></button>
+                            </div>
+                        </div>
+                        <!-- ETAPA 3 -->
+                        <div id="step-3" class="step-content hidden fade-in">
+                            <h3 class="text-xl font-bold text-slate-800 dark:text-white mb-2 flex items-center transition-colors"><i class="ph ph-calendar-check text-2xl mr-2 text-blue-600 dark:text-blue-400"></i> Data e Horário</h3>
+                            <p class="text-slate-500 dark:text-slate-400 text-sm mb-6 transition-colors">Escolha o melhor momento para sua consulta. <span class="font-bold text-amber-600 dark:text-amber-500">Lembrete: Fechado aos domingos.</span></p>
+                            <div class="bg-blue-50 dark:bg-blue-900/20 border border-blue-100 dark:border-blue-800/50 rounded-lg p-4 mb-8 flex items-center justify-between transition-colors">
+                                <div><p class="text-sm text-blue-600 dark:text-blue-400 font-semibold uppercase tracking-wide">Profissional Selecionado</p><p class="text-lg font-bold text-slate-800 dark:text-white" id="resumo-medico"></p><p class="text-slate-600 dark:text-slate-400" id="resumo-especialidade"></p></div>
+                                <button type="button" onclick="voltarPasso(3)" class="text-blue-600 dark:text-blue-400 hover:underline text-sm font-medium">Alterar</button>
+                            </div>
+                            <div class="grid grid-cols-1 gap-6 sm:grid-cols-2">
+                                <div><label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1 transition-colors">Data Desejada</label><input type="date" id="data" required class="w-full rounded-lg border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-white p-3.5 border focus:ring-blue-500 focus:border-blue-500 transition-colors" onchange="verificarData(this)"><p id="msg-data-erro" class="text-red-500 text-xs mt-1 hidden"><i class="ph ph-x-circle"></i> O posto não abre aos domingos.</p></div>
+                                <div><label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1 transition-colors">Horário</label><select id="horario" required class="w-full rounded-lg border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-white p-3.5 border focus:ring-blue-500 focus:border-blue-500 transition-colors"><option value="" disabled selected>Selecione um horário...</option><option value="08:00">08:00</option><option value="08:30">08:30</option><option value="09:00">09:00</option><option value="09:30">09:30</option><option value="10:00">10:00</option><option value="10:30">10:30</option><option value="13:00">13:00</option><option value="13:30">13:30</option><option value="14:00">14:00</option><option value="14:30">14:30</option><option value="15:00">15:00</option><option value="15:30">15:30</option></select></div>
+                            </div>
+                            <div class="mt-10 flex justify-between border-t border-slate-100 dark:border-slate-700 pt-6 transition-colors">
+                                <button type="button" onclick="voltarPasso(3)" class="text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white px-6 py-3 rounded-lg font-medium border border-slate-300 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-700 flex items-center transition-colors"><i class="ph ph-arrow-left mr-2"></i> Voltar</button>
+                                <button type="button" onclick="finalizarAgendamento()" class="bg-green-600 hover:bg-green-700 text-white px-8 py-3 rounded-lg font-bold text-lg flex items-center shadow-md transition-colors">Confirmar <i class="ph ph-check-circle ml-2 text-xl"></i></button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- === PÁGINA DE SUCESSO === -->
+        <div id="page-sucesso" class="hidden max-w-3xl mx-auto px-4 py-16 sm:py-24 fade-in">
+            <div class="bg-white dark:bg-slate-800 rounded-3xl shadow-xl border border-slate-200 dark:border-slate-700 overflow-hidden transition-colors duration-300">
+                <div class="bg-gradient-to-r from-blue-50 to-sky-50 dark:from-slate-800 dark:to-slate-700 px-8 sm:px-10 pt-10 pb-8 border-b border-slate-200 dark:border-slate-700 transition-colors">
+                    <div class="flex justify-center mb-5"><div class="relative"><div class="w-20 h-20 rounded-full bg-blue-100 dark:bg-blue-900/50 flex items-center justify-center shadow-sm"><i class="ph ph-check-circle text-5xl text-blue-600 dark:text-blue-400"></i></div><div class="absolute -inset-2 rounded-full border-2 border-blue-200/60 dark:border-blue-500/40 animate-pulse"></div></div></div>
+                    <h2 class="text-2xl sm:text-4xl font-extrabold text-slate-900 dark:text-white text-center tracking-tight transition-colors">Agendamento Confirmado!</h2>
+                    <p class="text-slate-600 dark:text-slate-300 text-center mt-3 text-base sm:text-lg max-w-xl mx-auto transition-colors">Olá, <strong id="sucesso-nome" class="text-slate-900 dark:text-white font-semibold">Paciente</strong>. Sua consulta foi agendada com sucesso.</p>
+                </div>
+                <div class="p-8 sm:p-10">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8">
+                        <div class="bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 rounded-2xl p-5 transition-colors"><div class="flex items-center gap-3"><div class="w-10 h-10 rounded-xl bg-blue-100 dark:bg-blue-900/50 flex items-center justify-center"><i class="ph ph-stethoscope text-blue-600 dark:text-blue-400 text-xl"></i></div><div><p class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase">Especialidade</p><p class="text-slate-900 dark:text-white font-semibold" id="sucesso-especialidade"></p></div></div></div>
+                        <div class="bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 rounded-2xl p-5 transition-colors"><div class="flex items-center gap-3"><div class="w-10 h-10 rounded-xl bg-blue-100 dark:bg-blue-900/50 flex items-center justify-center"><i class="ph ph-user text-blue-600 dark:text-blue-400 text-xl"></i></div><div><p class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase">Profissional</p><p class="text-slate-900 dark:text-white font-semibold" id="sucesso-medico"></p></div></div></div>
+                        <div class="bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 rounded-2xl p-5 transition-colors"><div class="flex items-center gap-3"><div class="w-10 h-10 rounded-xl bg-blue-100 dark:bg-blue-900/50 flex items-center justify-center"><i class="ph ph-calendar text-blue-600 dark:text-blue-400 text-xl"></i></div><div><p class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase">Data</p><p class="text-slate-900 dark:text-white font-semibold" id="sucesso-data"></p></div></div></div>
+                        <div class="bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 rounded-2xl p-5 transition-colors"><div class="flex items-center gap-3"><div class="w-10 h-10 rounded-xl bg-blue-100 dark:bg-blue-900/50 flex items-center justify-center"><i class="ph ph-clock text-blue-600 dark:text-blue-400 text-xl"></i></div><div><p class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase">Horário</p><p class="text-slate-900 dark:text-white font-semibold" id="sucesso-horario"></p></div></div></div>
+                    </div>
+                    <div class="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800/50 rounded-2xl p-4 sm:p-5 mb-8 text-sm text-amber-900 dark:text-amber-200 transition-colors"><div class="flex items-start gap-3"><div class="w-9 h-9 rounded-xl bg-amber-100 dark:bg-amber-900/50 flex items-center justify-center shrink-0"><i class="ph ph-warning-circle text-amber-600 dark:text-amber-400 text-lg"></i></div><p class="leading-relaxed"><strong>Atenção:</strong> Chegue com 15 minutos de antecedência e não esqueça de trazer seu documento original com foto e o Cartão SUS.</p></div></div>
+                </div>
+            </div>
+            <!-- Botão abaixo do card -->
+            <div class="mt-6 text-center">
+                <button onclick="voltarParaInicio()" class="text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1 mx-auto">
+                    <i class="ph ph-arrow-left"></i> Voltar ao início
+                </button>
+            </div>
+        </div>
+
+        <!-- === PÁGINA DE HISTÓRICO (paciente) === -->
+        <div id="page-historico" class="hidden max-w-5xl mx-auto px-4 py-10 sm:py-12 fade-in">
+            <div class="mb-8"><h2 class="text-3xl font-extrabold text-slate-900 dark:text-white mb-2 transition-colors">Histórico de Agendamentos</h2><p class="text-slate-600 dark:text-slate-400">Consulte seus agendamentos pelo CPF.</p></div>
+            <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-lg border border-slate-200 dark:border-slate-700 overflow-hidden p-6 sm:p-8 transition-colors duration-300">
+                <div class="mb-6 flex flex-col sm:flex-row gap-4 items-end">
+                    <div class="flex-1"><label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Seu CPF</label><input type="text" id="cpfBusca" placeholder="000.000.000-00" class="w-full rounded-lg border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-white p-3 border focus:ring-blue-500 focus:border-blue-500 transition-colors"></div>
+                    <button onclick="buscarAgendamentosPorCpf()" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-lg font-semibold flex items-center gap-2 transition-colors"><i class="ph ph-magnifying-glass"></i> Buscar</button>
+                </div>
+                <div id="resultadoHistorico" class="space-y-6">
+                    <div><h3 class="text-xl font-bold text-slate-800 dark:text-white flex items-center gap-2 mb-4"><i class="ph ph-calendar-check text-blue-600 dark:text-blue-400"></i> Consultas Agendadas</h3><div id="lista-agendadas" class="space-y-3 text-slate-500 dark:text-slate-400 text-sm">Nenhuma consulta agendada encontrada.</div></div>
+                    <div class="mt-8"><h3 class="text-xl font-bold text-slate-800 dark:text-white flex items-center gap-2 mb-4"><i class="ph ph-calendar-x text-red-500"></i> Consultas Canceladas</h3><div id="lista-canceladas" class="space-y-3 text-slate-500 dark:text-slate-400 text-sm">Nenhuma consulta cancelada encontrada.</div></div>
+                </div>
+            </div>
+            <div class="mt-6 text-center"><button onclick="navigateTo('page-home')" class="text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1 mx-auto"><i class="ph ph-arrow-left"></i> Voltar ao início</button></div>
+        </div>
+
+        <!-- === PÁGINA DO PAINEL ADMINISTRATIVO === -->
+        <div id="page-admin" class="hidden max-w-6xl mx-auto px-4 py-10 sm:py-12 fade-in">
+            <div class="mb-8"><h2 class="text-3xl font-extrabold text-slate-900 dark:text-white mb-2 transition-colors">Painel Administrativo</h2><p class="text-slate-600 dark:text-slate-400">Gerencie todos os agendamentos, filtre por especialidade e status.</p></div>
+            <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-lg border border-slate-200 dark:border-slate-700 overflow-hidden p-6 sm:p-8 transition-colors duration-300">
+                <div class="mb-6 flex flex-col lg:flex-row gap-4 items-end">
+                    <div class="w-full lg:w-64"><label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Filtrar por Especialidade</label><select id="filtroEspecialidadeAdmin" class="w-full rounded-lg border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-white p-3 border focus:ring-blue-500 focus:border-blue-500 transition-colors"><option value="">Todas as especialidades</option></select></div>
+                    <div class="w-full lg:w-52"><label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Filtrar por Status</label><select id="filtroStatusAdmin" class="w-full rounded-lg border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-white p-3 border focus:ring-blue-500 focus:border-blue-500 transition-colors"><option value="">Todos os status</option><option value="Agendado">Agendado</option><option value="Cancelado">Cancelado</option></select></div>
+                    <button onclick="carregarAgendamentosAdmin()" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-lg font-semibold flex items-center gap-2 transition-colors"><i class="ph ph-funnel"></i> Filtrar</button>
+                </div>
+                <div id="listaAgendamentosAdmin" class="space-y-4 text-slate-500 dark:text-slate-400 text-sm">Carregando agendamentos...</div>
+            </div>
+            <div class="mt-6 text-center"><button onclick="navigateTo('page-home')" class="text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1 mx-auto"><i class="ph ph-arrow-left"></i> Voltar ao início</button></div>
+        </div>
+
+    </main>
+
+    <!-- Rodapé -->
+    <footer class="bg-slate-900 dark:bg-black text-slate-300 py-12 border-t-4 border-blue-600 transition-colors duration-300 mt-auto">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <div><div class="flex items-center mb-4"><i class="ph ph-shield-plus text-2xl text-blue-500 mr-2"></i><span class="text-white text-lg font-bold">Posto de Saúde Central</span></div><p class="text-sm text-slate-400">Garantindo acesso à saúde de qualidade, atendimento humanizado e prevenção para toda a comunidade.</p></div>
+                <div><h4 class="text-white text-lg font-bold mb-4">Contatos</h4><ul class="space-y-3 text-sm"><li class="flex items-start"><i class="ph ph-map-pin text-xl text-blue-500 mr-2 shrink-0"></i><span>Av. da Saúde, 1000 - Centro<br/>CEP: 00000-000</span></li><li class="flex items-center"><i class="ph ph-phone text-xl text-blue-500 mr-2 shrink-0"></i><span>(00) 3000-0000</span></li></ul></div>
+                <div><h4 class="text-white text-lg font-bold mb-4">Horário de Funcionamento</h4><ul class="space-y-2 text-sm"><li class="flex justify-between border-b border-slate-700 pb-1"><span>Segunda a Sexta</span><span class="font-medium text-white">07:00 - 18:00</span></li><li class="flex justify-between border-b border-slate-700 pb-1 pt-1"><span>Sábado</span><span class="font-medium text-white">08:00 - 12:00</span></li><li class="flex justify-between pt-1 text-red-400"><span>Domingo</span><span class="font-medium">Fechado</span></li></ul></div>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // Lógica de Alternância de Tema (Escuro/Claro)
+        function toggleTheme() {
+            const htmlClasses = document.documentElement.classList;
+            const isDark = htmlClasses.contains('dark');
+            
+            if (isDark) {
+                htmlClasses.remove('dark');
+                localStorage.setItem('theme', 'light');
+            } else {
+                htmlClasses.add('dark');
+                localStorage.setItem('theme', 'dark');
+            }
+            atualizarIconeTema();
+        }
+
+        function atualizarIconeTema() {
+            const isDark = document.documentElement.classList.contains('dark');
+            document.querySelectorAll('.theme-icon').forEach(icon => {
+                if (isDark) {
+                    icon.classList.remove('ph-moon');
+                    icon.classList.add('ph-sun');
+                } else {
+                    icon.classList.remove('ph-sun');
+                    icon.classList.add('ph-moon');
+                }
+            });
+        }
+
+        // Dados mock
+        const dadosMedicos = {
+            'Clínica Geral': [{ id: 'cg1', nome: 'Dr. Roberto Alves', crm: 'CRM 12345-SP', desc: 'Atendimento geral e preventivo.' }, { id: 'cg2', nome: 'Dra. Fernanda Lima', crm: 'CRM 12346-SP', desc: 'Foco em saúde da família.' }],
+            'Pediatria': [{ id: 'pe1', nome: 'Dra. Ana Clara', crm: 'CRM 23456-SP', desc: 'Especialista em recém-nascidos.' }, { id: 'pe2', nome: 'Dr. Carlos Mendes', crm: 'CRM 23457-SP', desc: 'Desenvolvimento e vacinação.' }],
+            'Ginecologia': [{ id: 'gi1', nome: 'Dra. Mariana Costa', crm: 'CRM 34567-SP', desc: 'Saúde da mulher e obstetrícia.' }],
+            'Cardiologia': [{ id: 'ca1', nome: 'Dr. João Silva', crm: 'CRM 45678-SP', desc: 'Check-ups cardiológicos completos.' }, { id: 'ca2', nome: 'Dra. Helena Souza', crm: 'CRM 45679-SP', desc: 'Especialista em hipertensão.' }],
+            'Ortopedia': [{ id: 'or1', nome: 'Dr. Fernando Dias', crm: 'CRM 56789-SP', desc: 'Traumatologia e dores articulares.' }],
+            'Dermatologia': [{ id: 'de1', nome: 'Dra. Julia Santos', crm: 'CRM 67890-SP', desc: 'Tratamentos de pele, alergias.' }],
+            'Oftalmologia': [{ id: 'of1', nome: 'Dr. Pedro Paulo', crm: 'CRM 78901-SP', desc: 'Exames de vista e refração.' }, { id: 'of2', nome: 'Dra. Camila Rocha', crm: 'CRM 78902-SP', desc: 'Tratamento de glaucoma e catarata.' }],
+            'Psiquiatria': [{ id: 'ps1', nome: 'Dra. Beatriz Nogueira', crm: 'CRM 89012-SP', desc: 'Saúde mental e bem-estar.' }],
+            'Odontologia': [{ id: 'od1', nome: 'Dr. Lucas Ferreira', crm: 'CRO 90123-SP', desc: 'Clínica geral, limpezas e extrações.' }]
+        };
+        const descricoesEspecialidades = {
+            'Clínica Geral': 'Atendimento médico preventivo, diagnóstico e acompanhamento de rotina para toda a família.',
+            'Pediatria': 'Cuidado especializado para bebês, crianças e adolescentes, com foco em desenvolvimento e vacinação.',
+            'Ginecologia': 'Atenção integral à saúde da mulher, exames preventivos e acompanhamento em todas as fases.',
+            'Cardiologia': 'Cuidados com o coração, prevenção e tratamento de doenças cardiovasculares.',
+            'Ortopedia': 'Tratamento de ossos, articulações e músculos, recuperação de lesões e traumas.',
+            'Dermatologia': 'Saúde da pele, cabelos e unhas, tratamento de alergias e doenças dermatológicas.',
+            'Oftalmologia': 'Cuidados com a visão, exames de refração e tratamento de doenças oculares.',
+            'Psiquiatria': 'Saúde mental, bem-estar emocional e tratamento de transtornos psicológicos.',
+            'Odontologia': 'Cuidados com a saúde bucal, limpezas, extrações e tratamentos odontológicos.'
+        };
+        const iconesEspecialidades = {
+            'Clínica Geral': 'ph-stethoscope', 'Pediatria': 'ph-baby', 'Ginecologia': 'ph-heartbeat', 'Cardiologia': 'ph-heart',
+            'Ortopedia': 'ph-bone', 'Dermatologia': 'ph-first-aid', 'Oftalmologia': 'ph-eye', 'Psiquiatria': 'ph-brain', 'Odontologia': 'ph-tooth'
+        };
+
+        let stepAtual = 1;
+        let especialidadeSelecionada = null;
+        let medicoSelecionado = null;
+        let objMedicoSelecionado = null;
+
+        // Carregar especialidades na home com classes do modo escuro
+        function carregarCardsEspecialidadesHome() {
+            const container = document.querySelector('#especialidades-section .grid');
+            if (!container) return;
+            container.innerHTML = '';
+            for (const [nome, desc] of Object.entries(descricoesEspecialidades)) {
+                const icone = iconesEspecialidades[nome];
+                const card = document.createElement('div');
+                card.className = 'group bg-white dark:bg-slate-800 rounded-2xl p-6 border border-slate-100 dark:border-slate-700 hover:border-blue-200 dark:hover:border-blue-500 hover:shadow-xl transition-all duration-300 hover:-translate-y-1';
+                card.innerHTML = `<div class="flex items-center gap-4 mb-4"><div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-900/30 dark:to-blue-800/30 flex items-center justify-center group-hover:scale-110 transition-transform"><i class="ph ${icone} text-3xl text-blue-600 dark:text-blue-400"></i></div><h3 class="text-xl font-bold text-slate-800 dark:text-white transition-colors">${nome}</h3></div><p class="text-slate-500 dark:text-slate-400 text-sm mb-5 transition-colors">${desc}</p><button onclick="iniciarAgendamentoComEspecialidade('${nome}')" class="inline-flex items-center text-blue-600 dark:text-blue-400 font-semibold hover:text-blue-800 dark:hover:text-blue-300 transition-colors">Agendar nesta área <i class="ph ph-arrow-right ml-1 text-sm group-hover/btn:translate-x-1 transition-transform"></i></button>`;
+                container.appendChild(card);
+            }
+        }
+
+        // Renderizar especialidades no fluxo de agendamento (modo escuro incluso)
+        function renderizarEspecialidadesMelhorado() {
+            const container = document.getElementById('grid-especialidades');
+            if (!container) return;
+            container.innerHTML = '';
+            Object.keys(dadosMedicos).forEach(esp => {
+                const icone = iconesEspecialidades[esp];
+                const descricao = descricoesEspecialidades[esp];
+                const card = document.createElement('div');
+                card.className = `specialty-card cursor-pointer border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-xl p-5 transition-all hover:shadow-md hover:border-blue-300 dark:hover:border-blue-500 ${especialidadeSelecionada === esp ? 'selected' : ''}`;
+                card.id = `esp-${esp.replace(/\s+/g, '')}`;
+                card.onclick = () => selecionarEspecialidade(esp);
+                card.innerHTML = `<div class="flex items-center gap-4 mb-3"><div class="w-12 h-12 rounded-xl bg-blue-50 dark:bg-blue-900/30 flex items-center justify-center text-blue-600 dark:text-blue-400 transition-colors"><i class="ph ${icone} text-2xl"></i></div><h3 class="text-lg font-bold text-slate-800 dark:text-white transition-colors">${esp}</h3></div><p class="text-slate-500 dark:text-slate-400 text-sm transition-colors">${descricao}</p>`;
+                container.appendChild(card);
+            });
+        }
+
+        function selecionarEspecialidade(esp) {
+            especialidadeSelecionada = esp;
+            medicoSelecionado = null;
+            objMedicoSelecionado = null;
+            document.getElementById('erro-step-2')?.classList.add('hidden');
+            document.querySelectorAll('.specialty-card').forEach(el => el.classList.remove('selected'));
+            document.getElementById(`esp-${esp.replace(/\s+/g, '')}`)?.classList.add('selected');
+            renderizarMedicos(esp);
+        }
+
+        function renderizarMedicos(esp) {
+            const secao = document.getElementById('secao-medicos');
+            const container = document.getElementById('grid-medicos');
+            secao.classList.remove('hidden');
+            container.innerHTML = '';
+            dadosMedicos[esp].forEach(med => {
+                const card = document.createElement('div');
+                card.className = `doctor-card cursor-pointer border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-xl p-4 flex items-start transition-all hover:border-blue-300 dark:hover:border-blue-500 hover:bg-slate-50 dark:hover:bg-slate-700 ${medicoSelecionado === med.id ? 'selected' : ''}`;
+                card.id = `med-${med.id}`;
+                card.onclick = () => selecionarMedico(med);
+                card.innerHTML = `<div class="w-12 h-12 rounded-full bg-slate-200 dark:bg-slate-700 flex items-center justify-center text-slate-500 dark:text-slate-400 shrink-0 mr-4 transition-colors"><i class="ph ph-user text-2xl"></i></div><div><h5 class="font-bold text-slate-800 dark:text-white transition-colors">${med.nome}</h5><p class="text-xs text-blue-600 dark:text-blue-400 font-medium transition-colors">${med.crm}</p><p class="text-xs text-slate-500 dark:text-slate-400 transition-colors">${med.desc}</p></div>`;
+                container.appendChild(card);
+            });
+        }
+
+        function selecionarMedico(medicoObj) {
+            medicoSelecionado = medicoObj.id;
+            objMedicoSelecionado = medicoObj;
+            document.getElementById('erro-step-2')?.classList.add('hidden');
+            document.querySelectorAll('.doctor-card').forEach(el => el.classList.remove('selected'));
+            document.getElementById(`med-${medicoObj.id}`)?.classList.add('selected');
+        }
+
+        function navigateTo(pageId) {
+            document.getElementById('page-home').classList.add('hidden');
+            document.getElementById('page-agendar').classList.add('hidden');
+            document.getElementById('page-sucesso').classList.add('hidden');
+            document.getElementById('page-historico').classList.add('hidden');
+            document.getElementById('page-admin').classList.add('hidden');
+            document.getElementById(pageId).classList.remove('hidden');
+            document.getElementById('mobile-menu')?.classList.add('hidden');
+            const icon = document.getElementById('menu-icon');
+            if (icon) icon.classList.replace('ph-x', 'ph-list');
+            window.scrollTo(0, 0);
+            if (pageId === 'page-admin') carregarAgendamentosAdmin();
+        }
+
+        function iniciarAgendamento() {
+            navigateTo('page-agendar');
+            irParaPasso(1);
+            document.getElementById('form-agendamento')?.reset();
+            especialidadeSelecionada = null; medicoSelecionado = null; objMedicoSelecionado = null;
+            document.getElementById('secao-medicos')?.classList.add('hidden');
+            document.getElementById('msg-data-erro')?.classList.add('hidden');
+            document.getElementById('erro-step-2')?.classList.add('hidden');
+            renderizarEspecialidadesMelhorado();
+        }
+
+        function iniciarAgendamentoComEspecialidade(nomeEspecialidade) {
+            iniciarAgendamento();
+            selecionarEspecialidade(nomeEspecialidade);
+        }
+
+        function irParaPasso(step) {
+            for (let i = 1; i <= 3; i++) document.getElementById(`step-${i}`).classList.add('hidden');
+            document.getElementById(`step-${step}`).classList.remove('hidden');
+            for (let i = 1; i <= 3; i++) {
+                const indicador = document.getElementById(`ind-step-${i}`);
+                const circulo = indicador.querySelector('.step-circle');
+                const texto = indicador.querySelector('.step-text');
+                if (i < step) {
+                    indicador.classList.remove('opacity-50');
+                    circulo.className = "w-10 h-10 rounded-full flex items-center justify-center font-bold border-2 bg-green-500 text-white border-green-500 step-circle transition-colors";
+                    circulo.innerHTML = '<i class="ph ph-check text-xl"></i>';
+                    texto.className = "text-xs sm:text-sm mt-2 font-medium text-slate-800 dark:text-white step-text transition-colors";
+                } else if (i === step) {
+                    indicador.classList.remove('opacity-50');
+                    circulo.className = "w-10 h-10 rounded-full flex items-center justify-center font-bold border-2 bg-blue-600 text-white border-blue-600 step-circle transition-colors";
+                    circulo.innerHTML = i;
+                    texto.className = "text-xs sm:text-sm mt-2 font-medium text-blue-600 dark:text-blue-400 step-text transition-colors";
+                } else {
+                    indicador.classList.add('opacity-50');
+                    circulo.className = "w-10 h-10 rounded-full flex items-center justify-center font-bold border-2 bg-white dark:bg-slate-800 text-slate-400 border-slate-300 dark:border-slate-600 step-circle transition-colors";
+                    circulo.innerHTML = i;
+                    texto.className = "text-xs sm:text-sm mt-2 font-medium text-slate-500 dark:text-slate-400 step-text transition-colors";
+                }
+            }
+            stepAtual = step;
+            window.scrollTo(0, 0);
+        }
+
+        function avancarPasso(step) {
+            if (step === 1) {
+                const nome = document.getElementById('nome'), cartao = document.getElementById('cartaoSus'), cpf = document.getElementById('cpf'), dataNasc = document.getElementById('dataNascimento'), tel = document.getElementById('telefone');
+                if (!nome.checkValidity() || !cartao.checkValidity() || !cpf.checkValidity() || !dataNasc.checkValidity() || !tel.checkValidity()) return;
+                irParaPasso(2);
+            } else if (step === 2) {
+                if (!especialidadeSelecionada || !medicoSelecionado) { document.getElementById('erro-step-2').classList.remove('hidden'); return; }
+                document.getElementById('erro-step-2').classList.add('hidden');
+                document.getElementById('resumo-medico').innerText = objMedicoSelecionado.nome;
+                document.getElementById('resumo-especialidade').innerText = especialidadeSelecionada;
+                irParaPasso(3);
+            }
+        }
+
+        function voltarPasso(step) { irParaPasso(step - 1); }
+
+        function verificarData(input) {
+            const erroMsg = document.getElementById('msg-data-erro');
+            if (!input.value) return;
+            if (new Date(input.value + 'T00:00:00').getDay() === 0) {
+                input.value = ''; input.classList.add('border-red-500'); erroMsg.classList.remove('hidden');
+            } else { input.classList.remove('border-red-500'); erroMsg.classList.add('hidden'); }
+        }
+
+        function salvarAgendamentoNoLocalStorage(agendamento) {
+            let agendamentos = JSON.parse(localStorage.getItem('agendamentos') || '[]');
+            agendamentos.push(agendamento);
+            localStorage.setItem('agendamentos', JSON.stringify(agendamentos));
+        }
+
+        function finalizarAgendamento() {
+            const dataInput = document.getElementById('data'), horarioInput = document.getElementById('horario');
+            if (!dataInput.checkValidity() || !horarioInput.checkValidity()) return;
+            const nome = document.getElementById('nome').value, cartaoSus = document.getElementById('cartaoSus').value, cpf = document.getElementById('cpf').value;
+            const dataNascimento = document.getElementById('dataNascimento').value, telefone = document.getElementById('telefone').value;
+            const dataOrig = dataInput.value, horario = horarioInput.value;
+            const [ano, mes, dia] = dataOrig.split('-');
+            const dataFormatada = `${dia}/${mes}/${ano}`;
+            const novoAgendamento = {
+                id: Date.now() + '-' + Math.random().toString(36).substr(2, 5), nome, cartaoSus, cpf, dataNascimento, telefone,
+                especialidade: especialidadeSelecionada, medico: objMedicoSelecionado.nome, data: dataOrig, dataFormatada, horario,
+                status: 'Agendado', criadoEm: new Date().toISOString()
+            };
+            salvarAgendamentoNoLocalStorage(novoAgendamento);
+            document.getElementById('sucesso-nome').innerText = nome;
+            document.getElementById('sucesso-especialidade').innerText = especialidadeSelecionada;
+            document.getElementById('sucesso-medico').innerText = objMedicoSelecionado.nome;
+            document.getElementById('sucesso-data').innerText = dataFormatada;
+            document.getElementById('sucesso-horario').innerText = horario;
+            navigateTo('page-sucesso');
+        }
+
+        function voltarParaInicio() {
+            document.getElementById('form-agendamento')?.reset();
+            especialidadeSelecionada = null; medicoSelecionado = null; objMedicoSelecionado = null;
+            document.getElementById('secao-medicos')?.classList.add('hidden');
+            document.getElementById('msg-data-erro')?.classList.add('hidden');
+            document.getElementById('erro-step-2')?.classList.add('hidden');
+            renderizarEspecialidadesMelhorado();
+            navigateTo('page-home');
+        }
+
+        // Histórico do paciente
+        function buscarAgendamentosPorCpf() {
+            const cpfBusca = document.getElementById('cpfBusca').value.replace(/\D/g, '');
+            if (!cpfBusca) { alert('Digite um CPF para buscar.'); return; }
+            const agendamentos = JSON.parse(localStorage.getItem('agendamentos') || '[]');
+            const filtrados = agendamentos.filter(a => a.cpf.replace(/\D/g, '') === cpfBusca);
+            const agendadas = filtrados.filter(a => a.status === 'Agendado');
+            const canceladas = filtrados.filter(a => a.status === 'Cancelado');
+            const containerAgendadas = document.getElementById('lista-agendadas');
+            const containerCanceladas = document.getElementById('lista-canceladas');
+            if (agendadas.length === 0) containerAgendadas.innerHTML = '<div class="text-slate-400 text-center py-4 bg-slate-50 dark:bg-slate-800/50 rounded-lg">Nenhuma consulta agendada encontrada.</div>';
+            else containerAgendadas.innerHTML = agendadas.map(a => `<div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-4 flex flex-wrap justify-between items-center gap-3 transition-colors"><div><p class="font-semibold text-slate-800 dark:text-white">${a.especialidade} - ${a.medico}</p><p class="text-sm text-slate-500 dark:text-slate-400">${a.dataFormatada} às ${a.horario}</p><p class="text-xs text-blue-600 dark:text-blue-400">Status: ${a.status}</p></div><button onclick="cancelarAgendamentoPaciente('${a.id}')" class="bg-red-50 dark:bg-red-900/20 hover:bg-red-100 dark:hover:bg-red-900/40 text-red-600 dark:text-red-400 px-4 py-2 rounded-lg text-sm font-medium transition-colors">Cancelar</button></div>`).join('');
+            if (canceladas.length === 0) containerCanceladas.innerHTML = '<div class="text-slate-400 text-center py-4 bg-slate-50 dark:bg-slate-800/50 rounded-lg">Nenhuma consulta cancelada encontrada.</div>';
+            else containerCanceladas.innerHTML = canceladas.map(a => `<div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-4 transition-colors"><p class="font-semibold text-slate-800 dark:text-white">${a.especialidade} - ${a.medico}</p><p class="text-sm text-slate-500 dark:text-slate-400">${a.dataFormatada} às ${a.horario}</p><p class="text-xs text-red-500 dark:text-red-400">Status: ${a.status}</p></div>`).join('');
+        }
+
+        function cancelarAgendamentoPaciente(id) {
+            if (confirm('Cancelar esta consulta?')) {
+                let agendamentos = JSON.parse(localStorage.getItem('agendamentos') || '[]');
+                const index = agendamentos.findIndex(a => a.id === id);
+                if (index !== -1 && agendamentos[index].status === 'Agendado') {
+                    agendamentos[index].status = 'Cancelado';
+                    localStorage.setItem('agendamentos', JSON.stringify(agendamentos));
+                    buscarAgendamentosPorCpf();
+                } else alert('Não foi possível cancelar.');
+            }
+        }
+
+        // Painel Administrativo
+        function carregarAgendamentosAdmin() {
+            const agendamentos = JSON.parse(localStorage.getItem('agendamentos') || '[]');
+            const especialidadeFiltro = document.getElementById('filtroEspecialidadeAdmin')?.value || '';
+            const statusFiltro = document.getElementById('filtroStatusAdmin')?.value || '';
+            let filtrados = agendamentos;
+
+            if (especialidadeFiltro) filtrados = filtrados.filter(a => a.especialidade === especialidadeFiltro);
+            if (statusFiltro) filtrados = filtrados.filter(a => a.status === statusFiltro);
+
+            const container = document.getElementById('listaAgendamentosAdmin');
+            if (filtrados.length === 0) {
+                container.innerHTML = '<div class="text-center py-8 text-slate-400">Nenhum agendamento encontrado.</div>';
+                return;
+            }
+
+            container.innerHTML = filtrados.map(a => `
+                <div class="border border-slate-200 dark:border-slate-700 rounded-xl p-4 bg-white dark:bg-slate-800 flex flex-col md:flex-row md:justify-between md:items-center gap-4 transition-colors">
+                    <div class="flex-1">
+                        <p class="font-bold text-slate-800 dark:text-white transition-colors">${a.nome} <span class="text-slate-500 dark:text-slate-400 font-normal">(${a.especialidade})</span></p>
+                        <p class="text-sm text-slate-600 dark:text-slate-300 transition-colors">Médico: ${a.medico} | ${a.dataFormatada} às ${a.horario}</p>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 transition-colors">CPF: ${a.cpf} | Telefone: ${a.telefone}</p>
+                        <p class="text-xs font-medium ${a.status === 'Agendado' ? 'text-green-600 dark:text-green-400' : 'text-red-500 dark:text-red-400'}">Status: ${a.status}</p>
+                    </div>
+                    <div class="flex items-center gap-3 self-start md:self-center shrink-0">
+                        ${a.status === 'Agendado' ? `<button onclick="cancelarAgendamentoAdmin('${a.id}')" class="bg-red-50 dark:bg-red-900/20 hover:bg-red-100 dark:hover:bg-red-900/40 text-red-600 dark:text-red-400 px-4 py-2 rounded-lg text-sm font-medium transition-colors">Cancelar</button>` : ''}
+                        <button onclick="excluirAgendamentoAdmin('${a.id}')" class="group w-10 h-10 rounded-full flex items-center justify-center text-slate-400 dark:text-slate-500 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors" title="Excluir agendamento" aria-label="Excluir agendamento">
+                            <i class="ph ph-trash text-xl group-hover:scale-110 transition-transform"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function cancelarAgendamentoAdmin(id) {
+            if (confirm('Cancelar este agendamento?')) {
+                let agendamentos = JSON.parse(localStorage.getItem('agendamentos') || '[]');
+                const index = agendamentos.findIndex(a => a.id === id);
+                if (index !== -1 && agendamentos[index].status === 'Agendado') {
+                    agendamentos[index].status = 'Cancelado';
+                    localStorage.setItem('agendamentos', JSON.stringify(agendamentos));
+                    carregarAgendamentosAdmin();
+                } else alert('Não foi possível cancelar.');
+            }
+        }
+
+        function excluirAgendamentoAdmin(id) {
+            if (confirm('Excluir este agendamento permanentemente?')) {
+                let agendamentos = JSON.parse(localStorage.getItem('agendamentos') || '[]');
+                const novosAgendamentos = agendamentos.filter(a => a.id !== id);
+                localStorage.setItem('agendamentos', JSON.stringify(novosAgendamentos));
+                carregarAgendamentosAdmin();
+            }
+        }
+
+        function popularFiltroEspecialidades() {
+            const select = document.getElementById('filtroEspecialidadeAdmin');
+            if (!select) return;
+            select.innerHTML = '<option value="">Todas as especialidades</option>';
+            Object.keys(dadosMedicos).forEach(esp => { select.innerHTML += `<option value="${esp}">${esp}</option>`; });
+        }
+
+        // Máscaras
+        function configurarMascaras() {
+            const cpfInput = document.getElementById('cpf');
+            const telefoneInput = document.getElementById('telefone');
+            if (cpfInput) cpfInput.addEventListener('input', (e) => { let v = e.target.value.replace(/\D/g, ''); if (v.length > 11) v = v.slice(0,11); e.target.value = v.replace(/(\d{3})(\d{3})(\d{3})(\d{1,2})/, '$1.$2.$3-$4').replace(/\.(?=.*\.)/g, '.'); });
+            if (telefoneInput) telefoneInput.addEventListener('input', (e) => { let v = e.target.value.replace(/\D/g, ''); if (v.length > 11) v = v.slice(0,11); e.target.value = v.replace(/^(\d{2})(\d{5})(\d{4})/, '($1) $2-$3').replace(/(\d{2})(\d{4})(\d{4})/, '($1) $2-$3'); });
+            const cpfBusca = document.getElementById('cpfBusca');
+            if (cpfBusca) cpfBusca.addEventListener('input', (e) => { let v = e.target.value.replace(/\D/g, ''); if (v.length > 11) v = v.slice(0,11); e.target.value = v.replace(/(\d{3})(\d{3})(\d{3})(\d{1,2})/, '$1.$2.$3-$4'); });
+        }
+
+        function configurarDataMinima() {
+            const dataInput = document.getElementById('data');
+            if (dataInput) { const hoje = new Date(); hoje.setMinutes(hoje.getMinutes() - hoje.getTimezoneOffset()); dataInput.min = hoje.toISOString().split('T')[0]; }
+        }
+
+        window.onload = () => {
+            atualizarIconeTema(); // Ajusta o ícone com base na preferência salva
+            carregarCardsEspecialidadesHome();
+            renderizarEspecialidadesMelhorado();
+            configurarMascaras();
+            configurarDataMinima();
+            popularFiltroEspecialidades();
+            const btnMenu = document.getElementById('mobile-menu-btn');
+            const menuMobile = document.getElementById('mobile-menu');
+            const iconMenu = document.getElementById('menu-icon');
+            if (btnMenu) btnMenu.addEventListener('click', () => { menuMobile.classList.toggle('hidden'); if (menuMobile.classList.contains('hidden')) iconMenu.classList.replace('ph-x', 'ph-list'); else iconMenu.classList.replace('ph-list', 'ph-x'); });
+        };
+    </script>
+</body>
+</html>
